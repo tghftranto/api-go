@@ -1,0 +1,16 @@
+# Environment variables
+.env
+.env.*
+
+# Private and client keys
+storage/server_key/
+storage/client_key/
+
+# IDE
+.vscode/
+.idea/
+
+# Build files
+*.exe
+*.out
+*.test
