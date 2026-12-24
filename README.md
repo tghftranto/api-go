@@ -236,21 +236,117 @@ Province response fields:
 
 ## Request Signature
 
-The HMAC-SHA512 signature uses the following StringToSign format:
+This API uses **HMAC-SHA512** to verify the integrity and authenticity of incoming API requests.
+
+The signature is generated using a client secret and a canonical StringToSign.
+
+### Signature Generation Process
+
+The client must perform the following steps:
+
+**1. Get the HTTP Method**
+
+Use the HTTP method of the request in uppercase.
+
+Example:
+
+```text
+POST
+```
+
+**2. Get the Relative URL**
+
+Use the request path without the domain or query parameters.
+
+Example:
+
+```text
+/api/refresh_token
+```
+
+**3. Get the Access Token**
+
+Extract the access token from the Authorization header.
+
+Example:
+
+```http
+Authorization: Bearer YOUR_ACCESS_TOKEN
+```
+
+Use the token value without the `Bearer ` prefix.
+
+**4. Generate the Request Body Hash**
+
+For requests containing a JSON body:
+
+- Minify the JSON body by removing unnecessary whitespace.
+- Calculate its SHA256 hash.
+- Convert the resulting hash into a lowercase hexadecimal string.
+
+Example:
+
+```json
+{
+    "Refresh_token": "YOUR_REFRESH_TOKEN"
+}
+```
+
+Minified JSON:
+
+```json
+{"Refresh_token":"YOUR_REFRESH_TOKEN"}
+```
+
+For requests without a body, such as GET requests, use an empty string as the input for SHA256.
+
+**5. Get the Timestamp**
+
+Use the request timestamp in ISO-8601 format.
+
+Example:
+
+```text
+2026-12-24T10:30:00+07:00
+```
+
+**6. Construct the StringToSign**
+
+Combine all values using a colon (`:`) separator:
 
 ```text
 HTTPMethod:RelativeUrl:AccessToken:BodyHash:Timestamp
 ```
 
-Where:
+Example:
 
-- `HTTPMethod`: HTTP request method.
-- `RelativeUrl`: Request path.
-- `AccessToken`: Bearer access token.
-- `BodyHash`: SHA256 hash of the minified JSON request body, represented in hexadecimal.
-- `Timestamp`: Request timestamp.
+```text
+POST:/api/refresh_token:YOUR_ACCESS_TOKEN:BODY_HASH:2026-12-24T10:30:00+07:00
+```
 
-The resulting StringToSign is signed using HMAC-SHA512 and encoded in Base64.
+**7. Generate HMAC-SHA512**
+
+Use the client's secret key as the HMAC key and the StringToSign as the message.
+
+```text
+HMAC = HMAC-SHA512(ClientSecret, StringToSign)
+```
+
+**8. Encode the Signature**
+
+Encode the resulting HMAC bytes using Base64.
+
+```text
+X-SIGNATURE = Base64(HMAC)
+```
+
+### Signature Verification
+
+The server performs the same signature generation process using the stored client secret.
+
+The received signature is verified against the server-generated HMAC signature.
+
+If the signature does not match, the request is rejected.
 
 ## Response Format
 
