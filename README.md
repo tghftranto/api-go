@@ -520,6 +520,8 @@ The API server will listen on:
 http://localhost:8080
 ```
 
+you can test the API with collection in postman directory
+
 ## Security Considerations
 
 - Store credentials in environment variables.
