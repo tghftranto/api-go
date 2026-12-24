@@ -347,6 +347,65 @@ Provide the required RSA key files in the configured storage locations.
 
 **Important:** Key files are not included in this repository. Never commit production private keys or real client secrets.
 
+### 4. Create Storage Directories
+
+Create the required storage directories:
+
+```cmd
+mkdir storage
+mkdir storage\client_key
+mkdir storage\client_private
+mkdir storage\server_key
+```
+
+Directory structure:
+
+```text
+storage/
+├── client_key/
+├── client_private/
+└── server_key/
+```
+
+### 5. Generate RSA Key Pairs
+
+The following commands demonstrate how to generate RSA key pairs using OpenSSL.
+
+**Generate Client Private Key:**
+
+```bash
+openssl genpkey -algorithm RSA -out storage/client_private/client_private.pem -pkeyopt rsa_keygen_bits:2048
+```
+
+**Generate Client Public Key:**
+
+```bash
+openssl pkey -in storage/client_private/client_private.pem -pubout -out storage/client_key/client_public.pem
+```
+
+**Generate Server Private Key:**
+
+```bash
+openssl genpkey -algorithm RSA -out storage/server_key/private_key.pem -pkeyopt rsa_keygen_bits:2048
+```
+
+**Generate Server Public Key:**
+
+```bash
+openssl pkey -in storage/server_key/private_key.pem -pubout -out storage/server_key/public_key.pem
+```
+
+**Key Management Notes:**
+
+- Client private keys are used to generate authentication signatures.
+- Client public keys are used by the server to verify client signatures.
+- Server private keys are used to sign JWT access tokens.
+- Server public keys are used to verify JWT signatures.
+- Never upload private keys or production credentials to GitHub.
+- Register the client public key path in the database according to the client key configuration.
+
+**Note:** The generated keys are intended for development and testing purposes only.
+
 ### 5. Install Dependencies
 
 ```bash
