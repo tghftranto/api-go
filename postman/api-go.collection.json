@@ -1,0 +1,437 @@
+{
+  "info": {
+    "_postman_id": "fd5c6e8c-5337-4e10-a616-fe45b23b5f70",
+    "name": "porto",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "60926368",
+    "_collection_link": "https://go.postman.co/collection/60926368-fd5c6e8c-5337-4e10-a616-fe45b23b5f70?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "auth",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "",
+              "const jsrsasign = pm.require('npm:jsrsasign@10.9.0');",
+              "",
+              "const { KEYUTIL, KJUR, hextob64 } = jsrsasign;",
+              "",
+              "// Ambil konfigurasi dari Environment",
+              "const kid = pm.environment.get(\"CLIENT_ID\");",
+              "const privateKeyPem = pm.environment.get(\"CLIENT_PRIVATE_KEY\");",
+              "",
+              "// Timestamp RFC3339",
+              "const timestamp = new Date().toISOString();",
+              "",
+              "// StringToSign sesuai spesifikasi API",
+              "const stringToSign = kid + \"|\" + timestamp;",
+              "",
+              "// Load private key",
+              "const privateKey = KEYUTIL.getKey(privateKeyPem);",
+              "",
+              "// Generate SHA256withRSA signature",
+              "const signature = new KJUR.crypto.Signature({",
+              "    alg: \"SHA256withRSA\"",
+              "});",
+              "",
+              "signature.init(privateKey);",
+              "signature.updateString(stringToSign);",
+              "",
+              "const signatureHex = signature.sign();",
+              "const signatureBase64 = hextob64(signatureHex);",
+              "",
+              "// Simpan ke Environment",
+              "pm.environment.set(\"X_TIMESTAMP\", timestamp);",
+              "pm.environment.set(\"X_SIGNATURE\", signatureBase64);",
+              "",
+              "console.log(\"StringToSign:\", stringToSign);",
+              "console.log(\"Signature:\", signatureBase64);",
+              ""
+            ],
+            "packages": {
+              "npm:jsrsasign@10.9.0": {
+                "id": "npm:jsrsasign@10.9.0"
+              }
+            }
+          }
+        }
+      ],
+      "protocolProfileBehavior": {
+        "disabledSystemHeaders": {}
+      },
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-CLIENT-KEY",
+            "value": "{{CLIENT_ID}}"
+          },
+          {
+            "key": "X-TIMESTAMP",
+            "value": "{{X_TIMESTAMP}}"
+          },
+          {
+            "key": "X-SIGNATURE",
+            "value": "{{X_SIGNATURE}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n    \"username\": \"\",\r\n    \"password\" : \"\"\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://127.0.0.1:8080/api/auth",
+          "protocol": "http",
+          "host": [
+            "127",
+            "0",
+            "0",
+            "1"
+          ],
+          "port": "8080",
+          "path": [
+            "api",
+            "auth"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "refresh_token",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "",
+              "const CryptoJS = pm.require('npm:crypto-js@4.2.0');",
+              "",
+              "// 1. Ambil environment",
+              "const accessToken = pm.environment.get(\"access_token\");",
+              "const clientSecret = pm.environment.get(\"client_secret\");",
+              "",
+              "// 2. Validasi environment",
+              "if (!accessToken || !clientSecret) {",
+              "    throw new Error(\"Access Token atau Client Secret belum tersedia\");",
+              "}",
+              "",
+              "// 3. Ambil HTTP Method dan Relative URL",
+              "const method = pm.request.method.toUpperCase();",
+              "const relativeUrl = pm.request.url.getPath();",
+              "",
+              "// 4. Timestamp",
+              "const timestamp = new Date().toISOString();",
+              "",
+              "// 5. Ambil request body",
+              "let rawBody = \"\";",
+              "",
+              "if (pm.request.body && pm.request.body.mode === \"raw\") {",
+              "    rawBody = pm.request.body.raw || \"\";",
+              "}",
+              "",
+              "// 6. Minify JSON tanpa mengubah isi string atau angka",
+              "function minifyJSON(input) {",
+              "    let result = \"\";",
+              "    let inString = false;",
+              "    let escaped = false;",
+              "",
+              "    for (const char of input) {",
+              "        if (inString) {",
+              "            result += char;",
+              "",
+              "            if (escaped) {",
+              "                escaped = false;",
+              "            } else if (char === \"\\\\\") {",
+              "                escaped = true;",
+              "            } else if (char === '\"') {",
+              "                inString = false;",
+              "            }",
+              "        } else {",
+              "            if (char === '\"') {",
+              "                inString = true;",
+              "                result += char;",
+              "            } else if (!/\\s/.test(char)) {",
+              "                result += char;",
+              "            }",
+              "        }",
+              "    }",
+              "",
+              "    return result;",
+              "}",
+              "",
+              "let minifiedBody = \"\";",
+              "",
+              "if (rawBody.trim() !== \"\") {",
+              "    JSON.parse(rawBody); // Pastikan JSON valid",
+              "    minifiedBody = minifyJSON(rawBody);",
+              "}",
+              "",
+              "// 7. SHA256 Request Body",
+              "const bodyHash = CryptoJS.SHA256(minifiedBody)",
+              "    .toString(CryptoJS.enc.Hex);",
+              "",
+              "// 8. StringToSign",
+              "const stringToSign = [",
+              "    method,",
+              "    relativeUrl,",
+              "    accessToken,",
+              "    bodyHash,",
+              "    timestamp",
+              "].join(\":\");",
+              "",
+              "// 9. HMAC SHA512",
+              "const signature = CryptoJS.HmacSHA512(",
+              "    stringToSign,",
+              "    clientSecret",
+              ").toString(CryptoJS.enc.Base64);",
+              "",
+              "pm.environment.set(\"X-TIMESTAMP\", timestamp)",
+              "pm.environment.set(\"Authorization\", \"Bearer \" + accessToken)",
+              "pm.environment.set(\"X-SIGNATURE\", signature)",
+              "",
+              "// 11. Debug informasi signature",
+              "console.log(\"HTTP Method:\", method);",
+              "console.log(\"Relative URL:\", relativeUrl);",
+              "console.log(\"Body Hash:\", bodyHash);",
+              "console.log(\"Timestamp:\", timestamp);",
+              "console.log(\"StringToSign:\", stringToSign);",
+              "console.log(\"Signature:\", signature);",
+              "console.log(\"X-PARTNER-ID:\", pm.environment.get(\"X-PARTNER-ID\"));",
+              "console.log(\"CHANNEL-ID:\", pm.environment.get(\"CHANNEL-ID\"));",
+              ""
+            ],
+            "packages": {
+              "npm:crypto-js@4.2.0": {
+                "id": "npm:crypto-js@4.2.0"
+              }
+            }
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "CHANNEL-ID",
+            "value": "{{CHANNEL-ID}}"
+          },
+          {
+            "key": "X-PARTNER-ID",
+            "value": "{{X-PARTNER-ID}}"
+          },
+          {
+            "key": "X-TIMESTAMP",
+            "value": "{{X-TIMESTAMP}}"
+          },
+          {
+            "key": "X-SIGNATURE",
+            "value": "{{X-SIGNATURE}}"
+          },
+          {
+            "key": "Authorization",
+            "value": "{{Authorization}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n    \"refresh_token\" : \"\"\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://127.0.0.1:8080/api/refresh_token",
+          "protocol": "http",
+          "host": [
+            "127",
+            "0",
+            "0",
+            "1"
+          ],
+          "port": "8080",
+          "path": [
+            "api",
+            "refresh_token"
+          ],
+          "query": [
+            {
+              "key": "CHANNEL-ID",
+              "value": "{{CHANNEL-ID}}",
+              "disabled": true
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "get_all_province",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "",
+              "const CryptoJS = pm.require('npm:crypto-js@4.2.0');",
+              "",
+              "// 1. Ambil environment",
+              "const accessToken = pm.environment.get(\"access_token\");",
+              "const clientSecret = pm.environment.get(\"client_secret\");",
+              "",
+              "// 2. Validasi environment",
+              "if (!accessToken || !clientSecret) {",
+              "    throw new Error(\"Access Token atau Client Secret belum tersedia\");",
+              "}",
+              "",
+              "// 3. Ambil HTTP Method dan Relative URL",
+              "const method = pm.request.method.toUpperCase();",
+              "const relativeUrl = pm.request.url.getPath();",
+              "",
+              "// 4. Timestamp",
+              "const timestamp = new Date().toISOString();",
+              "",
+              "// 5. Ambil request body",
+              "let rawBody = \"\";",
+              "",
+              "if (pm.request.body && pm.request.body.mode === \"raw\") {",
+              "    rawBody = pm.request.body.raw || \"\";",
+              "}",
+              "",
+              "// 6. Minify JSON tanpa mengubah isi string atau angka",
+              "function minifyJSON(input) {",
+              "    let result = \"\";",
+              "    let inString = false;",
+              "    let escaped = false;",
+              "",
+              "    for (const char of input) {",
+              "        if (inString) {",
+              "            result += char;",
+              "",
+              "            if (escaped) {",
+              "                escaped = false;",
+              "            } else if (char === \"\\\\\") {",
+              "                escaped = true;",
+              "            } else if (char === '\"') {",
+              "                inString = false;",
+              "            }",
+              "        } else {",
+              "            if (char === '\"') {",
+              "                inString = true;",
+              "                result += char;",
+              "            } else if (!/\\s/.test(char)) {",
+              "                result += char;",
+              "            }",
+              "        }",
+              "    }",
+              "",
+              "    return result;",
+              "}",
+              "",
+              "let minifiedBody = \"\";",
+              "",
+              "if (rawBody.trim() !== \"\") {",
+              "    JSON.parse(rawBody); // Pastikan JSON valid",
+              "    minifiedBody = minifyJSON(rawBody);",
+              "}",
+              "",
+              "// 7. SHA256 Request Body",
+              "const bodyHash = CryptoJS.SHA256(minifiedBody)",
+              "    .toString(CryptoJS.enc.Hex);",
+              "",
+              "// 8. StringToSign",
+              "const stringToSign = [",
+              "    method,",
+              "    relativeUrl,",
+              "    accessToken,",
+              "    bodyHash,",
+              "    timestamp",
+              "].join(\":\");",
+              "",
+              "// 9. HMAC SHA512",
+              "const signature = CryptoJS.HmacSHA512(",
+              "    stringToSign,",
+              "    clientSecret",
+              ").toString(CryptoJS.enc.Base64);",
+              "",
+              "pm.environment.set(\"X-TIMESTAMP\", timestamp)",
+              "pm.environment.set(\"Authorization\", \"Bearer \" + accessToken)",
+              "pm.environment.set(\"X-SIGNATURE\", signature)",
+              "",
+              "// 11. Debug informasi signature",
+              "console.log(\"HTTP Method:\", method);",
+              "console.log(\"Relative URL:\", relativeUrl);",
+              "console.log(\"Body Hash:\", bodyHash);",
+              "console.log(\"Timestamp:\", timestamp);",
+              "console.log(\"StringToSign:\", stringToSign);",
+              "console.log(\"Signature:\", signature);",
+              "console.log(\"X-PARTNER-ID:\", pm.environment.get(\"X-PARTNER-ID\"));",
+              "console.log(\"CHANNEL-ID:\", pm.environment.get(\"CHANNEL-ID\"));",
+              ""
+            ],
+            "packages": {
+              "npm:crypto-js@4.2.0": {
+                "id": "npm:crypto-js@4.2.0"
+              }
+            }
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "{{Authorization}}"
+          },
+          {
+            "key": "X-TIMESTAMP",
+            "value": "{{X-TIMESTAMP}}"
+          },
+          {
+            "key": "X-SIGNATURE",
+            "value": "{{X-SIGNATURE}}"
+          },
+          {
+            "key": "CHANNEL-ID",
+            "value": "{{CHANNEL-ID}}"
+          },
+          {
+            "key": "X-PARTNER-ID",
+            "value": "{{X-PARTNER-ID}}"
+          }
+        ],
+        "url": {
+          "raw": "http://127.0.0.1:8080/api/province/get_all",
+          "protocol": "http",
+          "host": [
+            "127",
+            "0",
+            "0",
+            "1"
+          ],
+          "port": "8080",
+          "path": [
+            "api",
+            "province",
+            "get_all"
+          ]
+        }
+      },
+      "response": []
+    }
+  ]
+}

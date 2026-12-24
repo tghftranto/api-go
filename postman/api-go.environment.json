@@ -1,0 +1,71 @@
+{
+	"id": "b6e1f256-db87-4cdc-99e5-3d28bcc70695",
+	"name": "porto",
+	"values": [
+		{
+			"key": "",
+			"value": "",
+			"type": "default",
+			"enabled": true
+		},
+		{
+			"key": "CHANNEL-ID",
+			"value": "",
+			"type": "default",
+			"enabled": true
+		},
+		{
+			"key": "X-PARTNER-ID",
+			"value": "",
+			"type": "default",
+			"enabled": true
+		},
+		{
+			"key": "client_secret",
+			"value": "",
+			"type": "default",
+			"enabled": true
+		},
+		{
+			"key": "access_token",
+			"value": "",
+			"type": "default",
+			"enabled": true
+		},
+		{
+			"key": "X-TIMESTAMP",
+			"value": "",
+			"type": "default",
+			"enabled": true
+		},
+		{
+			"key": "Authorization",
+			"value": "",
+			"type": "default",
+			"enabled": true,
+			"secret": true
+		},
+		{
+			"key": "X-SIGNATURE",
+			"value": "",
+			"type": "default",
+			"enabled": true
+		},
+		{
+			"key": "CLIENT_PRIVATE_KEY",
+			"value": "",
+			"type": "default",
+			"enabled": true
+		},
+		{
+			"key": "CLIENT_ID",
+			"value": "",
+			"type": "default",
+			"enabled": true
+		}
+	],
+	"color": null,
+	"_postman_variable_scope": "environment",
+	"_postman_exported_at": "2026-12-24T06:20:54.384Z",
+	"_postman_exported_using": "Postman/12.42.3"
+}
