@@ -53,13 +53,11 @@ api-go/
 
 ## Architecture
 
-The application uses a layered architecture to separate responsibilities
-between HTTP handling, business logic, and database operations.
+The application uses a layered architecture to separate responsibilities between HTTP handling, business logic, and database operations.
 
 ```mermaid
 flowchart TD
     A[API Client / Postman] --> B[HTTP Router - httprouter]
-
     B --> C[Middleware Layer]
     C --> D[Controller Layer]
     D --> E[Service Layer]
@@ -78,11 +76,11 @@ flowchart TD
         H
         I
     end
+```
 
 ## Authentication Flow
 
-The authentication process uses RSA-SHA256 to verify client identity
-before issuing JWT access tokens and refresh tokens.
+The authentication process uses RSA-SHA256 to verify client identity before issuing JWT access tokens and refresh tokens.
 
 ```mermaid
 flowchart TD
@@ -100,19 +98,17 @@ flowchart TD
     L --> M[Hash Refresh Token]
     M --> N[(MySQL Database)]
     N --> O[Return Tokens to Client]
+```
 
-
-**Tujuan diagram ini:**
-- Memperlihatkan urutan middleware autentikasi.
-- Menjelaskan penggunaan RSA-SHA256.
-- Menunjukkan penerbitan access token dan refresh token.
-- Menunjukkan bahwa refresh token disimpan dalam bentuk hash.
+**Authentication Flow Overview:**
+- Validates client identity using RSA-SHA256.
+- Validates username and password.
+- Generates JWT access and refresh tokens.
+- Stores the refresh token as a hash.
 
 ## Refresh Token Flow
 
-The refresh token endpoint supports token renewal using a valid refresh token.
-The access token may be expired, but its signature and required claims
-are still validated.
+The refresh token endpoint supports token renewal using a valid refresh token. The access token may be expired, but its signature and required claims are still validated.
 
 ```mermaid
 flowchart TD
@@ -135,8 +131,7 @@ flowchart TD
     Q --> R[Store New Refresh Token Hash]
     R --> S[(MySQL Database)]
     S --> T[Return New Tokens]
-
-
+```
 
 ## API Endpoints
 
