@@ -315,7 +315,7 @@ Example:
 Combine all values using a colon (`:`) separator:
 
 ```text
-HTTPMethod:RelativeUrl:AccessToken:BodyHash:Timestamp
+HTTPMethod:RelativeUrl:AccessToken:Lowercase(HexEncode(SHA-256(MinifyJson(RequestBody)))):Timestamp
 ```
 
 Example:
